@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScreenSense — Smart Screen Time for Kids</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #F5EFE0;
+    --warm: #EAD9C0;
+    --brown: #3D2B1F;
+    --rust: #C4622D;
+    --gold: #D4A843;
+    --sage: #6B8F71;
+    --light-sage: #C8DBC9;
+    --soft-red: #E05C3A;
+    --card-bg: #FDFAF4;
+    --shadow: rgba(61,43,31,0.12);
+  }
+
+  body {
+    background: var(--cream);
+    color: var(--brown);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(ellipse at 20% 10%, rgba(212,168,67,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(196,98,45,0.10) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='none'/%3E%3Ccircle cx='1' cy='1' r='0.5' fill='%233D2B1F' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .logo-tag {
+    display: inline-block;
+    background: var(--rust);
+    color: var(--cream);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(36px, 7vw, 58px);
+    font-weight: 900;
+    line-height: 1.0;
+    color: var(--brown);
+    margin-bottom: 12px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  .subtitle {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #7A6555;
+    max-width: 380px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Step indicators */
+  .steps-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 36px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .step-dot {
+    width: 28px;
+    height: 4px;
+    background: var(--warm);
+    border-radius: 2px;
+    transition: background 0.4s, width 0.4s;
+  }
+
+  .step-dot.active {
+    background: var(--rust);
+    width: 40px;
+  }
+
+  .step-dot.done {
+    background: var(--sage);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card-bg);
+    border: 1.5px solid rgba(61,43,31,0.10);
+    border-radius: 16px;
+    padding: 36px;
+    box-shadow: 0 8px 40px var(--shadow), 0 2px 0 rgba(255,255,255,0.8) inset;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .step-screen { display: none; }
+  .step-screen.visible { display: block; }
+
+  .step-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 8px;
+  }
+
+  .step-question {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(20px, 4vw, 26px);
+    font-weight: 700;
+    color: var(--brown);
+    margin-bottom: 28px;
+    line-height: 1.25;
+  }
+
+  /* Option buttons */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .options-grid.cols-1 { grid-template-columns: 1fr; }
+  .options-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .opt-btn {
+    background: white;
+    border: 1.5px solid rgba(61,43,31,0.12);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    font-family: 'DM Mono', monospace;
+    color: var(--brown);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt-btn:hover {
+    border-color: var(--rust);
+    background: #FFF8F4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(196,98,45,0.12);
+  }
+
+  .opt-btn.selected {
+    border-color: var(--rust);
+    background: #FFF0E8;
+    box-shadow: 0 0 0 3px rgba(196,98,45,0.15);
+  }
+
+  .opt-btn.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    color: var(--rust);
+    font-size: 12px;
+  }
+
+  .opt-emoji { display: block; font-size: 22px; margin-bottom: 6px; }
+  .opt-label { font-size: 12px; font-weight: 500; display: block; }
+  .opt-sub { font-size: 10px; color: #8A7567; display: block; margin-top: 2px; }
+
+  /* Checkboxes */
+  .check-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border: 1.5px solid rgba(61,43,31,0.10);
+    border-radius: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 12px;
+  }
+
+  .check-item:hover { border-color: var(--rust); background: #FFF8F4; }
+  .check-item.checked { border-color: var(--sage); background: #F2F8F2; }
+
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid #C0AFA0;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+
+  .check-item.checked .check-box {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+
+  /* Navigation */
+  .nav-row {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .btn-back {
+    background: transparent;
+    border: 1.5px solid rgba(61,43,31,0.15);
+    color: #8A7567;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+
+  .btn-back:hover { border-color: var(--brown); color: var(--brown); }
+
+  .btn-next {
+    background: var(--rust);
+    color: var(--cream);
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(196,98,45,0.3);
+  }
+
+  .btn-next:hover { background: #B0531F; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(196,98,45,0.4); }
+  .btn-next:disabled { background: #C0AFA0; box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* Results */
+  #results { display: none; }
+  #results.visible { display: block; }
+
+  .result-hero {
+    background: var(--brown);
+    border-radius: 16px;
+    padding: 36px;
+    color: var(--cream);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(212,168,67,0.15);
+  }
+
+  .result-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: 20px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: rgba(196,98,45,0.2);
+  }
+
+  .result-tag {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    position: relative; z-index: 1;
+  }
+
+  .result-headline {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    position: relative; z-index: 1;
+  }
+
+  .result-headline span { color: var(--gold); }
+
+  .result-subtitle {
+    font-size: 11px;
+    color: rgba(245,239,224,0.7);
+    position: relative; z-index: 1;
+  }
+
+  /* Time breakdown */
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .breakdown-card {
+    background: var(--card-bg);
+    border: 1.5px solid rgba(61,43,31,0.10);
+    border-radius: 12px;
+    padding: 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .breakdown-card:nth-child(2) { animation-delay: 0.05s; }
+  .breakdown-card:nth-child(3) { animation-delay: 0.10s; }
+  .breakdown-card:nth-child(4) { animation-delay: 0.15s; }
+
+  .bc-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #8A7567;
+    margin-bottom: 6px;
+  }
+
+  .bc-value {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--brown);
+    margin-bottom: 2px;
+  }
+
+  .bc-value.green { color: var(--sage); }
+  .bc-value.amber { color: var(--gold); }
+  .bc-value.red { color: var(--soft-red); }
+
+  .bc-sub { font-size: 10px; color: #8A7567; }
+
+  /* Visual bar */
+  .time-bar-wrap {
+    background: var(--card-bg);
+    border: 1.5px solid rgba(61,43,31,0.10);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  .bar-title {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #8A7567;
+    margin-bottom: 16px;
+  }
+
+  .day-bar {
+    display: flex;
+    gap: 3px;
+    height: 32px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .bar-seg {
+    height: 100%;
+    transition: width 1s cubic-bezier(.16,1,.3,1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: white;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .bar-seg.educational { background: var(--sage); }
+  .bar-seg.entertainment { background: var(--gold); }
+  .bar-seg.passive { background: var(--soft-red); }
+  .bar-seg.remaining { background: #E8DDD0; }
+
+  .bar-legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #8A7567;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+  }
+
+  /* Tips */
+  .tips-card {
+    background: var(--card-bg);
+    border: 1.5px solid rgba(61,43,31,0.10);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+
+  .tips-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tip-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(61,43,31,0.06);
+    font-size: 11px;
+    line-height: 1.6;
+    color: #5A4535;
+  }
+
+  .tip-item:last-child { border-bottom: none; }
+  .tip-icon { flex-shrink: 0; font-size: 16px; }
+
+  /* Warning banner */
+  .warning-banner {
+    background: #FFF5EC;
+    border: 1.5px solid rgba(196,98,45,0.25);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #7A4020;
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s 0.35s ease both;
+  }
+
+  .restart-btn {
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid rgba(61,43,31,0.15);
+    color: #8A7567;
+    padding: 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin-top: 8px;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  .restart-btn:hover { border-color: var(--brown); color: var(--brown); }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .options-grid { grid-template-columns: 1fr 1fr; }
+    .options-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+    .breakdown-grid { grid-template-columns: 1fr 1fr; }
+    .card { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo-tag">ScreenSense</div>
+    <h1>Smart Screen Time<br>for <em>your</em> kid</h1>
+    <p class="subtitle">Answer 4 quick questions. Get a personalized daily plan — not generic guidelines.</p>
+  </header>
+
+  <div class="steps-bar" id="stepsBar">
+    <div class="step-dot active" id="dot0"></div>
+    <div class="step-dot" id="dot1"></div>
+    <div class="step-dot" id="dot2"></div>
+    <div class="step-dot" id="dot3"></div>
+  </div>
+
+  <!-- STEP 0: Age -->
+  <div class="card step-screen visible" id="step0">
+    <div class="step-label">Step 1 of 4</div>
+    <div class="step-question">How old is your child?</div>
+    <div class="options-grid cols-3">
+      <button class="opt-btn" onclick="selectAge(this,'under2')">
+        <span class="opt-emoji">👶</span>
+        <span class="opt-label">Under 2</span>
+        <span class="opt-sub">0–23 months</span>
+      </button>
+      <button class="opt-btn" onclick="selectAge(this,'2to5')">
+        <span class="opt-emoji">🧒</span>
+        <span class="opt-label">2–5 yrs</span>
+        <span class="opt-sub">Toddler/Pre-K</span>
+      </button>
+      <button class="opt-btn" onclick="selectAge(this,'6to9')">
+        <span class="opt-emoji">🏫</span>
+        <span class="opt-label">6–9 yrs</span>
+        <span class="opt-sub">Early school</span>
+      </button>
+      <button class="opt-btn" onclick="selectAge(this,'10to12')">
+        <span class="opt-emoji">⚽</span>
+        <span class="opt-label">10–12 yrs</span>
+        <span class="opt-sub">Pre-teen</span>
+      </button>
+      <button class="opt-btn" onclick="selectAge(this,'13plus')">
+        <span class="opt-emoji">📱</span>
+        <span class="opt-label">13+ yrs</span>
+        <span class="opt-sub">Teen</span>
+      </button>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" id="next0" onclick="goStep(1)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 1: School day -->
+  <div class="card step-screen" id="step1">
+    <div class="step-label">Step 2 of 4</div>
+    <div class="step-question">Is today a school day or weekend?</div>
+    <div class="options-grid">
+      <button class="opt-btn" onclick="selectDay(this,'school')">
+        <span class="opt-emoji">📚</span>
+        <span class="opt-label">School day</span>
+        <span class="opt-sub">Mon–Fri, attending school</span>
+      </button>
+      <button class="opt-btn" onclick="selectDay(this,'weekend')">
+        <span class="opt-emoji">🌤️</span>
+        <span class="opt-label">Weekend / Holiday</span>
+        <span class="opt-sub">No school obligations</span>
+      </button>
+    </div>
+    <div class="nav-row">
+      <button class="btn-back" onclick="goStep(0)">← Back</button>
+      <button class="btn-next" id="next1" onclick="goStep(2)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Content types -->
+  <div class="card step-screen" id="step2">
+    <div class="step-label">Step 3 of 4</div>
+    <div class="step-question">What types of screen time does your child typically use? <span style="font-size:12px;color:#8A7567">(select all)</span></div>
+    <div class="check-list" id="contentList">
+      <div class="check-item" onclick="toggleContent(this,'educational')">
+        <div class="check-box">✓</div>
+        <div>
+          <div style="font-size:12px;font-weight:500">📖 Educational content</div>
+          <div style="font-size:10px;color:#8A7567;margin-top:2px">Khan Academy, reading apps, documentaries</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleContent(this,'creative')">
+        <div class="check-box">✓</div>
+        <div>
+          <div style="font-size:12px;font-weight:500">🎨 Creative / interactive</div>
+          <div style="font-size:10px;color:#8A7567;margin-top:2px">Drawing apps, building games, coding games</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleContent(this,'gaming')">
+        <div class="check-box">✓</div>
+        <div>
+          <div style="font-size:12px;font-weight:500">🎮 Active gaming</div>
+          <div style="font-size:10px;color:#8A7567;margin-top:2px">Multiplayer, social, or puzzle games</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleContent(this,'passive')">
+        <div class="check-box">✓</div>
+        <div>
+          <div style="font-size:12px;font-weight:500">📺 Passive watching</div>
+          <div style="font-size:10px;color:#8A7567;margin-top:2px">YouTube, Netflix, scrolling content</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleContent(this,'social')">
+        <div class="check-box">✓</div>
+        <div>
+          <div style="font-size:12px;font-weight:500">💬 Social media / chat</div>
+          <div style="font-size:10px;color:#8A7567;margin-top:2px">TikTok, Instagram, messaging</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-back" onclick="goStep(1)">← Back</button>
+      <button class="btn-next" id="next2" onclick="goStep(3)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Sleep -->
+  <div class="card step-screen" id="step3">
+    <div class="step-label">Step 4 of 4</div>
+    <div class="step-question">How's your child's sleep on screen-heavy days?</div>
+    <div class="options-grid cols-1">
+      <button class="opt-btn" onclick="selectSleep(this,'great')">
+        <span class="opt-label">😴 Sleeps great — no issues falling asleep</span>
+      </button>
+      <button class="opt-btn" onclick="selectSleep(this,'okay')">
+        <span class="opt-label">🙂 Okay — takes a bit longer than usual</span>
+      </button>
+      <button class="opt-btn" onclick="selectSleep(this,'poor')">
+        <span class="opt-label">😬 Struggles — fights bedtime, wakes up tired</span>
+      </button>
+    </div>
+    <div class="nav-row">
+      <button class="btn-back" onclick="goStep(2)">← Back</button>
+      <button class="btn-next" id="next3" onclick="calculate()" disabled>Get My Plan →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="result-hero">
+      <div class="result-tag">Your personalised plan</div>
+      <div class="result-headline" id="resultHeadline">2.5 hrs<br><span>today</span></div>
+      <div class="result-subtitle" id="resultSub">Recommended total screen time</div>
+    </div>
+
+    <div class="breakdown-grid" id="breakdownGrid"></div>
+
+    <div class="time-bar-wrap">
+      <div class="bar-title">How to use today's allowance</div>
+      <div class="day-bar" id="dayBar"></div>
+      <div class="bar-legend" id="barLegend"></div>
+    </div>
+
+    <div id="warningBanner"></div>
+
+    <div class="tips-card" id="tipsCard">
+      <div class="tips-title">💡 Smart tips for today</div>
+      <div id="tipsList"></div>
+    </div>
+
+    <button class="restart-btn" onclick="restart()">↩ Start over for another child</button>
+  </div>
+</div>
+
+<script>
+const state = { age: null, day: null, content: new Set(), sleep: null };
+
+function selectAge(btn, val) {
+  document.querySelectorAll('#step0 .opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.age = val;
+  document.getElementById('next0').disabled = false;
+}
+
+function selectDay(btn, val) {
+  document.querySelectorAll('#step1 .opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.day = val;
+  document.getElementById('next1').disabled = false;
+}
+
+function toggleContent(el, val) {
+  el.classList.toggle('checked');
+  if (state.content.has(val)) state.content.delete(val);
+  else state.content.add(val);
+  document.getElementById('next2').disabled = state.content.size === 0;
+}
+
+function selectSleep(btn, val) {
+  document.querySelectorAll('#step3 .opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.sleep = val;
+  document.getElementById('next3').disabled = false;
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step-screen').forEach(s => s.classList.remove('visible'));
+  document.getElementById('step' + n).classList.add('visible');
+  updateDots(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateDots(active) {
+  for (let i = 0; i < 4; i++) {
+    const d = document.getElementById('dot' + i);
+    d.className = 'step-dot';
+    if (i < active) d.classList.add('done');
+    else if (i === active) d.classList.add('active');
+  }
+}
+
+function calculate() {
+  // Base limits (minutes) by age + day type (based on AAP guidelines + expert adjustments)
+  const baseLimits = {
+    under2: { school: 0, weekend: 30 },
+    '2to5': { school: 60, weekend: 90 },
+    '6to9': { school: 90, weekend: 150 },
+    '10to12': { school: 120, weekend: 180 },
+    '13plus': { school: 150, weekend: 210 }
+  };
+
+  let base = baseLimits[state.age][state.day];
+
+  // Sleep penalty
+  if (state.sleep === 'poor') base = Math.max(base - 30, 0);
+  else if (state.sleep === 'okay') base = Math.max(base - 15, 0);
+
+  // Content mix scoring
+  const hasPassive = state.content.has('passive');
+  const hasSocial = state.content.has('social');
+  const hasEducational = state.content.has('educational');
+  const hasCreative = state.content.has('creative');
+
+  // Allocate time by content type
+  let alloc = {};
+  let totalMinutes = base;
+
+  if (hasEducational) alloc.educational = Math.round(totalMinutes * 0.35);
+  if (hasCreative) alloc.creative = Math.round(totalMinutes * 0.30);
+  if (state.content.has('gaming')) alloc.gaming = Math.round(totalMinutes * 0.20);
+  if (hasPassive) alloc.passive = Math.round(totalMinutes * 0.20);
+  if (hasSocial) alloc.social = Math.round(totalMinutes * 0.15);
+
+  // Normalize allocations to total
+  const types = Object.keys(alloc);
+  if (types.length > 0) {
+    const sum = Object.values(alloc).reduce((a, b) => a + b, 0);
+    const ratio = totalMinutes / sum;
+    types.forEach(t => alloc[t] = Math.round(alloc[t] * ratio));
+  }
+
+  const hrs = (totalMinutes / 60).toFixed(1);
+  const hrsDisplay = totalMinutes >= 60
+    ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60 > 0 ? (totalMinutes % 60) + 'm' : ''}`
+    : `${totalMinutes}m`;
+
+  // Show results
+  document.querySelectorAll('.step-screen').forEach(s => s.classList.remove('visible'));
+  document.getElementById('results').style.display = 'block';
+  document.querySelector('.steps-bar').style.display = 'none';
+
+  document.getElementById('resultHeadline').innerHTML = `${hrsDisplay}<br><span>today</span>`;
+  document.getElementById('resultSub').textContent =
+    `Personalised for a ${state.age.replace('2to5','2–5 yr old').replace('6to9','6–9 yr old').replace('10to12','10–12 yr old').replace('13plus','teen').replace('under2','child under 2')} on a ${state.day === 'school' ? 'school day' : 'weekend'}`;
+
+  // Breakdown cards
+  const grid = document.getElementById('breakdownGrid');
+  grid.innerHTML = '';
+
+  const ageLabels = { under2:'<2', '2to5':'2–5', '6to9':'6–9', '10to12':'10–12', '13plus':'13+' };
+  const guidelines = baseLimits[state.age][state.day];
+  const qualityScore = (hasEducational ? 35 : 0) + (hasCreative ? 30 : 0) + (state.content.has('gaming') ? 15 : 0) - (hasPassive ? 15 : 0) - (hasSocial ? 20 : 0);
+  const qualityLabel = qualityScore > 30 ? 'High' : qualityScore > 0 ? 'Medium' : 'Low';
+  const qualityClass = qualityScore > 30 ? 'green' : qualityScore > 0 ? 'amber' : 'red';
+
+  const cards = [
+    { label: 'Your daily limit', value: hrsDisplay, sub: 'adjusted for your child', cls: '' },
+    { label: 'AAP guideline', value: guidelines === 0 ? 'None*' : `${Math.floor(guidelines/60) > 0 ? Math.floor(guidelines/60)+'h ' : ''}${guidelines%60 > 0 ? guidelines%60+'m' : ''}`, sub: '*video calls OK', cls: '' },
+    { label: 'Content quality', value: qualityLabel, sub: 'based on your mix', cls: qualityClass },
+    { label: 'Sleep impact', value: state.sleep === 'great' ? 'Low' : state.sleep === 'okay' ? 'Moderate' : 'High', sub: state.sleep === 'poor' ? '−30 min applied' : state.sleep === 'okay' ? '−15 min applied' : 'no penalty', cls: state.sleep === 'great' ? 'green' : state.sleep === 'okay' ? 'amber' : 'red' }
+  ];
+
+  cards.forEach(c => {
+    grid.innerHTML += `
+      <div class="breakdown-card">
+        <div class="bc-label">${c.label}</div>
+        <div class="bc-value ${c.cls}">${c.value}</div>
+        <div class="bc-sub">${c.sub}</div>
+      </div>`;
+  });
+
+  // Day bar
+  const bar = document.getElementById('dayBar');
+  bar.innerHTML = '';
+  const legend = document.getElementById('barLegend');
+  legend.innerHTML = '';
+
+  const wakeHours = state.day === 'school' ? 13 : 15; // awake hours
+  const wakeMins = wakeHours * 60;
+  const remaining = wakeMins - totalMinutes;
+
+  const segments = [];
+  const contentInfo = {
+    educational: { label: 'Educational', class: 'educational', color: '#6B8F71' },
+    creative: { label: 'Creative', class: 'educational', color: '#6B8F71' },
+    gaming: { label: 'Gaming', class: 'entertainment', color: '#D4A843' },
+    passive: { label: 'Passive', class: 'passive', color: '#E05C3A' },
+    social: { label: 'Social', class: 'passive', color: '#E05C3A' }
+  };
+
+  Object.entries(alloc).forEach(([type, mins]) => {
+    if (mins > 0) {
+      segments.push({ label: contentInfo[type].label, mins, cls: contentInfo[type].class });
+    }
+  });
+  segments.push({ label: 'Screen-free', mins: remaining, cls: 'remaining' });
+
+  segments.forEach(seg => {
+    const pct = ((seg.mins / wakeMins) * 100).toFixed(1);
+    bar.innerHTML += `<div class="bar-seg ${seg.cls}" style="width:${pct}%">${pct > 8 ? seg.label : ''}</div>`;
+  });
+
+  const legendItems = [
+    { color: '#6B8F71', label: 'Educational/Creative' },
+    { color: '#D4A843', label: 'Gaming' },
+    { color: '#E05C3A', label: 'Passive/Social' },
+    { color: '#E8DDD0', label: 'Screen-free time' }
+  ];
+  legendItems.forEach(l => {
+    legend.innerHTML += `<div class="legend-item"><div class="legend-dot" style="background:${l.color}"></div>${l.label}</div>`;
+  });
+
+  // Warning
+  const warnEl = document.getElementById('warningBanner');
+  warnEl.innerHTML = '';
+  if (hasSocial && state.age === 'under2') {
+    warnEl.innerHTML = `<div class="warning-banner">⚠️ <span>Social media is not recommended for children under 2. The AAP advises zero screen time except video calls with family.</span></div>`;
+  } else if (hasSocial && (state.age === '2to5' || state.age === '6to9')) {
+    warnEl.innerHTML = `<div class="warning-banner">⚠️ <span>Social media carries higher risk for under-10s. Consider replacing this time with creative or educational content instead.</span></div>`;
+  } else if (state.sleep === 'poor') {
+    warnEl.innerHTML = `<div class="warning-banner">💤 <span>Poor sleep is a strong sign of too much screen time. Try a firm "screens off 1 hour before bed" rule and reassess in 2 weeks.</span></div>`;
+  }
+
+  // Tips
+  const allTips = {
+    under2: [
+      { icon: '📵', text: 'For under-2s, the only recommended screen time is video chatting with grandparents or family — all other passive screen time is discouraged.' },
+      { icon: '🎵', text: 'Replace screen time with sensory play: water tables, textured toys, music, and outdoor time build more brain connections at this age.' },
+      { icon: '👨‍👩‍👧', text: 'If using a screen, always watch together and narrate what\'s happening — passive solo viewing has no developmental benefit for toddlers.' }
+    ],
+    '2to5': [
+      { icon: '⏱️', text: 'Use a visual timer kids can see (like a Time Timer). When the sand runs out, screens stop — no negotiation needed.' },
+      { icon: '🧸', text: 'Always follow screen time with an activity using the same theme — watched a show about dinosaurs? Get out the toy dinos.' },
+      { icon: '🌿', text: '30 minutes of outdoor play offsets the effect of 30 minutes of passive screen time on attention and mood.' }
+    ],
+    '6to9': [
+      { icon: '📅', text: 'Create a "screen menu" together — let your child choose how to spend their allowance (game, video, app) but keep total within the limit.' },
+      { icon: '🎮', text: 'Interactive and creative games count for less than passive watching in terms of attention impact — feel okay about Minecraft time.' },
+      { icon: '🛏️', text: 'No screens in the bedroom, ever. The bedroom-screen link is one of the strongest predictors of poor sleep in 6–9 year olds.' }
+    ],
+    '10to12': [
+      { icon: '🤝', text: 'Negotiate the schedule together. Pre-teens who help set the rules follow them better than those who have rules imposed.' },
+      { icon: '📲', text: hasPassive || hasSocial ? 'Passive scrolling is the highest-risk type. Try the 20-20-20 rule: every 20 mins, take a 20-second break looking 20 feet away.' : 'Your content mix looks healthy — keep prioritising active and creative screen time over passive watching.' },
+      { icon: '🍽️', text: 'Make all meals completely screen-free. This single habit is linked to better family communication and lower overall screen dependency.' }
+    ],
+    '13plus': [
+      { icon: '💬', text: 'Ask "what did you watch/play today?" daily — not to police, but to stay connected. Teens who feel monitored (not surveilled) self-regulate better.' },
+      { icon: '⚡', text: hasSocial ? 'Social media algorithms are designed to maximise time-on-app. Try the "phone charges in the kitchen" rule to create natural stopping points.' : 'Keep up the healthy content mix — teens who use screens creatively report higher life satisfaction than those who primarily consume.' },
+      { icon: '🌙', text: 'The teen brain is uniquely vulnerable to blue light sleep disruption. Devices off 60–90 minutes before bed is the single highest-impact change you can make.' }
+    ]
+  };
+
+  const tips = allTips[state.age];
+  const tipsList = document.getElementById('tipsList');
+  tipsList.innerHTML = tips.map(t => `
+    <div class="tip-item">
+      <span class="tip-icon">${t.icon}</span>
+      <span>${t.text}</span>
+    </div>`).join('');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restart() {
+  state.age = null; state.day = null; state.content = new Set(); state.sleep = null;
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.check-item').forEach(b => b.classList.remove('checked'));
+  ['next0','next1','next2','next3'].forEach(id => document.getElementById(id).disabled = true);
+  document.getElementById('results').style.display = 'none';
+  document.querySelector('.steps-bar').style.display = 'flex';
+  goStep(0);
+}
+</script>
+</body>
+</html>
